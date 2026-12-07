@@ -138,6 +138,8 @@ async function currentUser(request, env) {
 }
 
 async function createSession(userId, env) {
+  await env.DB.prepare("DELETE FROM auth_sessions WHERE expires_at < ?")
+    .bind(new Date().toISOString()).run();
   const token = randomToken(32);
   const tokenHash = await sha256(token);
   const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000).toISOString();
