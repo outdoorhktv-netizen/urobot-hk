@@ -1,0 +1,384 @@
+const SITE_ORIGIN = "https://urobot-hk.pages.dev";
+const PREVIEW_DOMAIN = ".urobot-hk.pages.dev";
+const SESSION_COOKIE = "urobot_session";
+const SESSION_HOURS = 12;
+const PASSWORD_ITERATIONS = 310000;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 5;
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (origin === SITE_ORIGIN) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(PREVIEW_DOMAIN) &&
+      parsed.hostname !== "urobot-hk.pages.dev";
+  } catch {
+    return false;
+  }
+}
+
+function json(data, status = 200, origin = "", extraHeaders = {}) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Vary": "Origin",
+    ...extraHeaders
+  });
+  if (isAllowedOrigin(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Credentials", "true");
+  }
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function randomToken(size = 32) {
+  const bytes = new Uint8Array(size);
+  crypto.getRandomValues(bytes);
+  return base64url(bytes);
+}
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return base64url(new Uint8Array(digest));
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function makePasswordHash(password) {
+  const salt = randomToken(16);
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
+  );
+  const saltB64 = salt.replace(/-/g, "+").replace(/_/g, "/");
+  const saltBytes = Uint8Array.from(
+    atob(saltB64 + "=".repeat((4 - saltB64.length % 4) % 4)),
+    c => c.charCodeAt(0)
+  );
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", salt: saltBytes,
+    iterations: PASSWORD_ITERATIONS
+  }, key, 256);
+  return `pbkdf2-sha256$${PASSWORD_ITERATIONS}$${salt}$${base64url(new Uint8Array(bits))}`;
+}
+
+async function verifyPassword(password, stored) {
+  const parts = String(stored || "").split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256") return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
+  const saltText = parts[2];
+  const saltB64 = saltText.replace(/-/g, "+").replace(/_/g, "/");
+  const saltBytes = Uint8Array.from(atob(saltB64 + "=".repeat((4 - saltB64.length % 4) % 4)), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations
+  }, key, 256);
+  return safeEqual(base64url(new Uint8Array(bits)), parts[3]);
+}
+
+function getCookie(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  const item = raw.split(";").map(v => v.trim()).find(v => v.startsWith(name + "="));
+  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
+}
+
+function sessionCookie(value, maxAge) {
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+function trustedMutation(request, origin) {
+  return isAllowedOrigin(origin) &&
+    request.headers.get("X-Requested-With") === "urobot-admin";
+}
+
+async function readJson(request) {
+  try {
+    const value = await request.json();
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+async function currentUser(request, env) {
+  const token = getCookie(request, SESSION_COOKIE);
+  if (!token || token.length < 32) return null;
+  const tokenHash = await sha256(token);
+  const row = await env.DB.prepare(`
+    SELECT s.id AS session_id, s.expires_at,
+           u.id, u.email, u.display_name, u.role, u.is_active
+    FROM auth_sessions s
+    JOIN users u ON u.id = s.user_id
+    WHERE s.token_hash = ?
+  `).bind(tokenHash).first();
+  if (!row || row.is_active !== 1 || Date.parse(row.expires_at) <= Date.now()) {
+    if (row?.session_id) {
+      await env.DB.prepare("DELETE FROM auth_sessions WHERE id = ?").bind(row.session_id).run();
+    }
+    return null;
+  }
+  await env.DB.prepare("UPDATE auth_sessions SET last_seen_at = ? WHERE id = ?")
+    .bind(new Date().toISOString(), row.session_id).run();
+  return row;
+}
+
+async function createSession(userId, env) {
+  await env.DB.prepare("DELETE FROM auth_sessions WHERE expires_at < ?")
+    .bind(new Date().toISOString()).run();
+  const token = randomToken(32);
+  const tokenHash = await sha256(token);
+  const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000).toISOString();
+  await env.DB.prepare(
+    "INSERT INTO auth_sessions (user_id, token_hash, expires_at) VALUES (?, ?, ?)"
+  ).bind(userId, tokenHash, expiresAt).run();
+  return token;
+}
+
+async function recordFailedLogin(email, env) {
+  const now = new Date();
+  const existing = await env.DB.prepare(
+    "SELECT attempts, window_started_at FROM auth_login_attempts WHERE email = ?"
+  ).bind(email).first();
+  const freshWindow = !existing || now.getTime() - Date.parse(existing.window_started_at) > LOGIN_WINDOW_MS;
+  const attempts = freshWindow ? 1 : Number(existing.attempts || 0) + 1;
+  const started = freshWindow ? now.toISOString() : existing.window_started_at;
+  const lockedUntil = attempts >= LOGIN_MAX_ATTEMPTS
+    ? new Date(now.getTime() + LOGIN_WINDOW_MS).toISOString()
+    : null;
+  await env.DB.prepare(`
+    INSERT INTO auth_login_attempts (email, attempts, window_started_at, locked_until, updated_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(email) DO UPDATE SET
+      attempts = excluded.attempts,
+      window_started_at = excluded.window_started_at,
+      locked_until = excluded.locked_until,
+      updated_at = excluded.updated_at
+  `).bind(email, attempts, started, lockedUntil, now.toISOString()).run();
+  return attempts >= LOGIN_MAX_ATTEMPTS;
+}
+
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const origin = request.headers.get("Origin") || "";
+
+  if (request.method === "OPTIONS") {
+    const headers = new Headers({
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Requested-With",
+      "Access-Control-Max-Age": "600",
+      "Vary": "Origin"
+    });
+    if (isAllowedOrigin(origin)) {
+      headers.set("Access-Control-Allow-Origin", origin);
+      headers.set("Access-Control-Allow-Credentials", "true");
+    } else if (origin) {
+      return new Response(null, { status: 403, headers });
+    }
+    return new Response(null, { status: 204, headers });
+  }
+
+  if (!["GET", "POST"].includes(request.method)) {
+    return json({ ok: false, error: "Method not allowed" }, 405, origin);
+  }
+
+  try {
+    if (path === "/api/health" && request.method === "GET") {
+      const result = await env.DB.prepare("SELECT 1 AS connected").first();
+      return json({
+        ok: true, service: "UROBOT.HK API", version: "3.0.0",
+        database: result?.connected === 1 ? "connected" : "error",
+        timestamp: new Date().toISOString()
+      }, 200, origin);
+    }
+
+    if (path === "/api/auth/status" && request.method === "GET") {
+      const admin = await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM users WHERE role = 'admin'"
+      ).first();
+      return json({ ok: true, bootstrap_available: Number(admin?.total || 0) === 0 }, 200, origin);
+    }
+
+    if (path === "/api/auth/bootstrap" && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      if (!env.ADMIN_BOOTSTRAP_TOKEN) return json({ ok: false, error: "Admin setup is not configured" }, 503, origin);
+      const body = await readJson(request);
+      const token = String(body?.setup_token || "");
+      const email = String(body?.email || "").trim().toLowerCase();
+      const password = String(body?.password || "");
+      const displayName = String(body?.display_name || "").trim().slice(0, 80);
+      if (!safeEqual(token, env.ADMIN_BOOTSTRAP_TOKEN)) return json({ ok: false, error: "Invalid setup token" }, 403, origin);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12 || password.length > 200) {
+        return json({ ok: false, error: "Enter a valid email and a password of at least 12 characters" }, 400, origin);
+      }
+      const existing = await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM users WHERE role = 'admin'"
+      ).first();
+      if (Number(existing?.total || 0) !== 0) return json({ ok: false, error: "Admin setup has already been completed" }, 409, origin);
+      const passwordHash = await makePasswordHash(password);
+      const insert = await env.DB.prepare(`
+        INSERT INTO users (email, display_name, password_hash, role, is_active)
+        VALUES (?, ?, ?, 'admin', 1)
+      `).bind(email, displayName, passwordHash).run();
+      const userId = insert.meta?.last_row_id;
+      if (!userId) return json({ ok: false, error: "Could not create administrator" }, 500, origin);
+      const session = await createSession(userId, env);
+      return json({ ok: true, user: { email, display_name: displayName, role: "admin" } }, 201, origin, {
+        "Set-Cookie": sessionCookie(session, SESSION_HOURS * 60 * 60)
+      });
+    }
+
+    if (path === "/api/auth/login" && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const body = await readJson(request);
+      const email = String(body?.email || "").trim().toLowerCase();
+      const password = String(body?.password || "");
+      if (!email || !password || email.length > 254 || password.length > 200) {
+        return json({ ok: false, error: "Invalid email or password" }, 400, origin);
+      }
+      const attempt = await env.DB.prepare(
+        "SELECT attempts, window_started_at, locked_until FROM auth_login_attempts WHERE email = ?"
+      ).bind(email).first();
+      if (attempt?.locked_until && Date.parse(attempt.locked_until) > Date.now()) {
+        return json({ ok: false, error: "Too many attempts. Try again in 15 minutes." }, 429, origin);
+      }
+      const user = await env.DB.prepare(
+        "SELECT id, email, display_name, password_hash, role, is_active FROM users WHERE email = ?"
+      ).bind(email).first();
+      const valid = user && user.is_active === 1 && user.role === "admin" &&
+        await verifyPassword(password, user.password_hash);
+      if (!valid) {
+        const locked = await recordFailedLogin(email, env);
+        return json({ ok: false, error: locked
+          ? "Too many attempts. Try again in 15 minutes."
+          : "Invalid email or password" }, locked ? 429 : 401, origin);
+      }
+      await env.DB.prepare("DELETE FROM auth_login_attempts WHERE email = ?").bind(email).run();
+      const session = await createSession(user.id, env);
+      return json({ ok: true, user: { email: user.email, display_name: user.display_name, role: user.role } }, 200, origin, {
+        "Set-Cookie": sessionCookie(session, SESSION_HOURS * 60 * 60)
+      });
+    }
+
+    if (path === "/api/auth/me" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      return json({ ok: true, user: { email: user.email, display_name: user.display_name, role: user.role } }, 200, origin);
+    }
+
+    if (path === "/api/auth/logout" && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const token = getCookie(request, SESSION_COOKIE);
+      if (token) {
+        await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash = ?")
+          .bind(await sha256(token)).run();
+      }
+      return json({ ok: true }, 200, origin, {
+        "Set-Cookie": sessionCookie("", 0)
+      });
+    }
+
+    if (path === "/api/categories" && request.method === "GET") {
+      const result = await env.DB.prepare(`
+        SELECT id, name_zh, name_en, slug, description_zh, description_en,
+               parent_id, sort_order
+        FROM categories WHERE is_active = 1
+        ORDER BY sort_order ASC, id ASC
+      `).all();
+      return json({ ok: true, total: result.results.length, data: result.results }, 200, origin);
+    }
+
+    if (path === "/api/resources" && request.method === "GET") {
+      const keyword = (url.searchParams.get("q") || "").trim();
+      const category = url.searchParams.get("category_id");
+      const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") || "20", 10) || 20, 1), 50);
+      const offset = Math.max(parseInt(url.searchParams.get("offset") || "0", 10) || 0, 0);
+      let where = " FROM resources WHERE status = 'published' ";
+      const params = [];
+      if (keyword) {
+        where += " AND (title_zh LIKE ? OR title_en LIKE ? OR summary_zh LIKE ? OR summary_en LIKE ?) ";
+        const term = `%${keyword}%`;
+        params.push(term, term, term, term);
+      }
+      if (category !== null) {
+        const categoryId = Number(category);
+        if (!Number.isInteger(categoryId) || categoryId < 1) return json({ ok: false, error: "Invalid category_id" }, 400, origin);
+        where += " AND category_id = ?";
+        params.push(categoryId);
+      }
+      const count = await env.DB.prepare(`SELECT COUNT(*) AS total ${where}`).bind(...params).first();
+      const result = await env.DB.prepare(`
+        SELECT id, title_zh, title_en, slug, summary_zh, summary_en,
+               resource_type, source_url, thumbnail_key, category_id,
+               difficulty, language, is_featured, created_at
+        ${where}
+        ORDER BY is_featured DESC, created_at DESC
+        LIMIT ? OFFSET ?
+      `).bind(...params, limit, offset).all();
+      return json({ ok: true, total: count?.total || 0, limit, offset, data: result.results }, 200, origin);
+    }
+
+    if (path === "/api/admin/resources" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const status = url.searchParams.get("status");
+      const allowedStatus = ["draft", "published", "archived"];
+      const filter = allowedStatus.includes(status) ? "WHERE r.status = ?" : "";
+      const params = filter ? [status] : [];
+      const result = await env.DB.prepare(`
+        SELECT r.id, r.title_zh, r.title_en, r.slug, r.summary_zh, r.summary_en,
+               r.content_zh, r.content_en, r.resource_type, r.source_url,
+               r.category_id, c.name_zh AS category_name_zh,
+               c.name_en AS category_name_en, r.difficulty, r.language,
+               r.status, r.is_featured, r.created_at, r.updated_at
+        FROM resources r LEFT JOIN categories c ON c.id = r.category_id
+        ${filter}
+        ORDER BY r.updated_at DESC, r.id DESC
+        LIMIT 100
+      `).bind(...params).all();
+      return json({ ok: true, total: result.results.length, data: result.results }, 200, origin);
+    }
+
+    const detailMatch = path.match(/^\/api\/admin\/resources\/(\d+)$/);
+    if (detailMatch && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const resource = await env.DB.prepare(`
+        SELECT r.*, c.name_zh AS category_name_zh, c.name_en AS category_name_en
+        FROM resources r LEFT JOIN categories c ON c.id = r.category_id
+        WHERE r.id = ?
+      `).bind(Number(detailMatch[1])).first();
+      if (!resource) return json({ ok: false, error: "Resource not found" }, 404, origin);
+      return json({ ok: true, data: resource }, 200, origin);
+    }
+
+    return json({
+      ok: true, service: "UROBOT.HK API", version: "3.0.0",
+      endpoints: ["/api/health", "/api/categories", "/api/resources", "/api/auth/status", "/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/admin/resources"]
+    }, 200, origin);
+  } catch (error) {
+    console.error("UROBOT API Error:", error);
+    return json({ ok: false, error: "Internal server error" }, 500, origin);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    return handleRequest(request, env);
+  }
+};

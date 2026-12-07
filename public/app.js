@@ -83,7 +83,7 @@ document.addEventListener("keydown", event => {
    UROBOT.HK API Integration v1
    ========================================= */
 
-const UROBOT_API = "https://urobot-api.bape.workers.dev";
+const UROBOT_API = ""; // Same-origin Pages Function proxy keeps admin sessions first-party.
 
 const UROBOT_DATA = {
   categories: [],

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="robots" content="noindex,nofollow">
+  <title>管理後台 · UROBOT.HK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <header class="admin-header">
+    <a class="brand" href="/" aria-label="UROBOT.HK home"><span class="brand-mark">U<span>·</span></span><span class="brand-name">UROBOT<span>.HK</span><small>ADMIN CONSOLE</small></span></a>
+    <div class="header-actions">
+      <a href="/" class="back-link" data-zh="返回網站" data-en="Back to website">返回網站</a>
+      <button id="languageToggle" class="language-switch" type="button">EN</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <section id="authPanel" class="auth-panel">
+      <div class="eyebrow">UROBOT.HK · ADMINISTRATION</div>
+      <h1 id="authTitle">管理員登入</h1>
+      <p id="authIntro" class="intro">請使用獲授權的管理員帳戶登入。</p>
+
+      <form id="bootstrapForm" class="auth-form" hidden>
+        <div class="setup-note" data-zh="首次設定：建立唯一的管理員帳戶。設定完成後，此初始化入口會自動關閉。" data-en="First-time setup: create the initial administrator account. This setup route closes automatically after completion.">首次設定：建立唯一的管理員帳戶。設定完成後，此初始化入口會自動關閉。</div>
+        <label><span data-zh="初始化密鑰" data-en="Setup token">初始化密鑰</span><input name="setup_token" type="password" autocomplete="off" required minlength="24"></label>
+        <label><span data-zh="管理員電郵" data-en="Administrator email">管理員電郵</span><input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+        <label><span data-zh="顯示名稱（選填）" data-en="Display name (optional)">顯示名稱（選填）</span><input name="display_name" type="text" autocomplete="name" maxlength="80"></label>
+        <label><span data-zh="管理員密碼（至少 12 個字元）" data-en="Password (at least 12 characters)">管理員密碼（至少 12 個字元）</span><input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label>
+        <button class="primary-button" type="submit" data-zh="建立管理員帳戶" data-en="Create administrator">建立管理員帳戶</button>
+      </form>
+
+      <form id="loginForm" class="auth-form" hidden>
+        <label><span data-zh="電郵" data-en="Email">電郵</span><input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+        <label><span data-zh="密碼" data-en="Password">密碼</span><input name="password" type="password" autocomplete="current-password" required maxlength="200"></label>
+        <button class="primary-button" type="submit" data-zh="登入管理後台" data-en="Sign in">登入管理後台</button>
+      </form>
+      <p id="authMessage" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="dashboard" class="dashboard" hidden>
+      <div class="dashboard-heading">
+        <div><div class="eyebrow">CONTENT MANAGEMENT</div><h1 data-zh="知識資源管理" data-en="Knowledge Library">知識資源管理</h1><p id="welcomeText" class="intro"></p></div>
+        <button id="logoutButton" class="secondary-button" type="button" data-zh="安全登出" data-en="Sign out">安全登出</button>
+      </div>
+      <div class="security-note" data-zh="管理員專用區域 · 草稿只會在此登入後顯示。公開網站仍只會讀取已發布文章。" data-en="Administrator-only area · Drafts are visible only after sign-in. The public website continues to show published articles only.">管理員專用區域 · 草稿只會在此登入後顯示。公開網站仍只會讀取已發布文章。</div>
+      <div class="workspace">
+        <section class="resource-panel">
+          <div class="panel-heading"><h2 data-zh="草稿文章" data-en="Draft articles">草稿文章</h2><span id="resourceCount">0</span></div>
+          <div id="resourceList" class="resource-list"></div>
+        </section>
+        <article id="previewPanel" class="preview-panel">
+          <div class="preview-placeholder" data-zh="選擇左側文章以預覽內容。" data-en="Select an article to preview its content.">選擇左側文章以預覽內容。</div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="admin-footer"><span>© 2026 UROBOT.HK</span><span>Protected administrator access</span></footer>
+</body>
+</html>
