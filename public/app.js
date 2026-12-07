@@ -91,6 +91,13 @@ const UROBOT_DATA = {
   connected: false
 };
 
+let libraryOffset = 0;
+const libraryPageSize = 12;
+let libraryTotal = 0;
+let libraryCategoryId = "all";
+let libraryQuery = "";
+let librarySearchTimer = null;
+
 async function loadUrobotCategories() {
   try {
     const response = await fetch(
@@ -109,6 +116,7 @@ async function loadUrobotCategories() {
 
     UROBOT_DATA.categories = result.data;
     UROBOT_DATA.connected = true;
+    if (typeof renderLibraryCategories === "function") renderLibraryCategories();
 
     console.info(
       "UROBOT.HK: Categories loaded",
@@ -158,7 +166,13 @@ async function loadUrobotResources(options = {}) {
       throw new Error("Invalid resources response");
     }
 
-    UROBOT_DATA.resources = result.data;
+    UROBOT_DATA.resources = options.append
+      ? UROBOT_DATA.resources.concat(result.data)
+      : result.data;
+    libraryTotal = Number(result.total || 0);
+    if (typeof renderLibraryResources === "function") {
+      renderLibraryResources(Boolean(options.append));
+    }
 
     document.dispatchEvent(
       new CustomEvent("urobot:resources-loaded", {
