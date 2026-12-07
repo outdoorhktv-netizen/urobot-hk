@@ -18,7 +18,7 @@
     <a class="brand" href="#" aria-label="UROBOT.HK home"><span class="brand-mark">U<span>·</span></span><span class="brand-name">UROBOT<span>.HK</span><small>AI ROBOTICS HUB</small></span></a>
     <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#explore" data-i18n="navExplore">探索平台</a><a href="#academy" data-i18n="navAcademy">學習中心</a><a href="#about" data-i18n="navAbout">關於平台</a>
+      <a href="#explore" data-i18n="navExplore">探索平台</a><a href="#library" data-i18n="navLibrary">知識資源庫</a><a href="#academy" data-i18n="navAcademy">學習中心</a><a href="#about" data-i18n="navAbout">關於平台</a>
       <button class="language-switch" type="button" aria-label="Switch language">EN</button>
     </nav>
   </header>
@@ -71,6 +71,17 @@
         </a>
       </div>
       <p class="no-results" id="noResults" hidden data-i18n="noResults">找不到相關項目，試試其他關鍵字。</p>
+    </section>
+
+    <section class="section library-section" id="library" aria-labelledby="libraryTitle">
+      <div class="section-heading"><div><div class="section-kicker" data-i18n="libraryKicker">ROBOTICS KNOWLEDGE BASE</div><h2 id="libraryTitle" data-i18n="libraryTitleText">機械人知識資源庫<span class="accent">。</span></h2></div><p data-i18n="libraryIntro">按主題探索機械人知識，從入門概念到工程實踐。</p></div>
+      <div class="library-toolbar"><label class="library-search" for="librarySearch"><span aria-hidden="true">⌕</span><input id="librarySearch" type="search" data-i18n-placeholder="librarySearchPlaceholder" placeholder="搜尋資源名稱或簡介…"></label><label class="library-filter-label" for="libraryCategory" data-i18n="categoryLabel">分類</label><select id="libraryCategory"><option value="all" data-i18n="allCategories">所有分類</option></select></div>
+      <div class="library-status" id="libraryStatus" role="status" aria-live="polite" data-i18n="libraryLoading">正在載入知識資源…</div>
+      <div class="library-category-grid" id="libraryCategories" aria-label="Robotics categories"></div>
+      <div class="library-results-heading"><h3 data-i18n="resourceListTitle">最新學習資源</h3><span id="libraryResultCount">0</span></div>
+      <div class="library-resource-grid" id="libraryResources"></div>
+      <p class="library-empty" id="libraryEmpty" hidden data-i18n="libraryEmpty">目前尚未發布資源。分類已準備就緒，內容將陸續加入。</p>
+      <div class="library-pagination" id="libraryPagination" hidden><button class="button button-light" id="libraryLoadMore" type="button" data-i18n="loadMore">載入更多</button></div>
     </section>
     <section class="academy-band" id="academy"><div class="academy-glow"></div><div class="academy-content"><div class="section-kicker" data-i18n="kickerAcademy">從零開始，逐步進階</div><h2 data-i18n="academyTitle">把好奇心，變成<br><em>真正做得到的能力。</em></h2><p data-i18n="academyDesc">由機械人入門、Python 程式、電子與感測器，到 ROS 2、電腦視覺與自主導航，建立清晰的學習方向。</p><div class="learning-tags"><span>ROBOTICS 101</span><span>PYTHON</span><span>ROS 2</span><span>COMPUTER VISION</span><span>AI & ML</span></div><a href="#explore" class="button button-light"><span data-i18n="viewLearning">查看學習模組</span><span>↗</span></a></div><div class="path-graphic"><div class="path-line"></div><div class="path-node node-one"><b>01</b><span>FOUNDATION</span></div><div class="path-node node-two"><b>02</b><span>PROGRAMMING</span></div><div class="path-node node-three"><b>03</b><span>INTELLIGENCE</span></div><div class="path-node node-four"><b>04</b><span>ROBOTICS</span></div></div></section>
     <section class="section about-section" id="about"><div class="about-label"><div class="section-kicker" data-i18n="kickerAbout">我們的方向</div><span class="about-index">UROBOT.HK / 2026</span></div><div class="about-main"><h2 data-i18n="aboutTitle">讓機械人知識<br>更容易被找到、<br><em>理解與實踐。</em></h2><p data-i18n="aboutDesc">UROBOT.HK 致力建立一個開放、清晰、持續成長的機械人與人工智能知識平台。無論你是初學者、學生、工程師或研究人員，都可以在這裡找到下一步。</p><div class="principles"><div><b>01</b><span data-i18n="principleOne">開放知識<br>Open Knowledge</span></div><div><b>02</b><span data-i18n="principleTwo">實踐導向<br>Learn by Building</span></div><div><b>03</b><span data-i18n="principleThree">連結社群<br>Connected Ecosystem</span></div></div></div></section>
