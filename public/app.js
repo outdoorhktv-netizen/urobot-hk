@@ -76,3 +76,145 @@ document.addEventListener("keydown", event => {
     searchInput.focus();
   }
 });
+
+/* =========================================
+   UROBOT.HK API Integration v1
+   ========================================= */
+
+const UROBOT_API = "https://urobot-api.bape.workers.dev";
+
+const UROBOT_DATA = {
+  categories: [],
+  resources: [],
+  connected: false
+};
+
+async function loadUrobotCategories() {
+  try {
+    const response = await fetch(
+      `${UROBOT_API}/api/categories`
+    );
+
+    if (!response.ok) {
+      throw new Error("Categories API request failed");
+    }
+
+    const result = await response.json();
+
+    if (!result.ok || !Array.isArray(result.data)) {
+      throw new Error("Invalid categories response");
+    }
+
+    UROBOT_DATA.categories = result.data;
+    UROBOT_DATA.connected = true;
+
+    console.info(
+      "UROBOT.HK: Categories loaded",
+      UROBOT_DATA.categories.length
+    );
+
+    document.dispatchEvent(
+      new CustomEvent("urobot:categories-loaded", {
+        detail: UROBOT_DATA.categories
+      })
+    );
+
+    return result.data;
+
+  } catch (error) {
+    console.error("UROBOT.HK Categories:", error);
+    return [];
+  }
+}
+
+async function loadUrobotResources(options = {}) {
+  try {
+    const params = new URLSearchParams();
+
+    if (options.q) {
+      params.set("q", options.q);
+    }
+
+    if (options.category_id) {
+      params.set("category_id", options.category_id);
+    }
+
+    params.set("limit", String(options.limit || 20));
+    params.set("offset", String(options.offset || 0));
+
+    const response = await fetch(
+      `${UROBOT_API}/api/resources?${params.toString()}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Resources API request failed");
+    }
+
+    const result = await response.json();
+
+    if (!result.ok || !Array.isArray(result.data)) {
+      throw new Error("Invalid resources response");
+    }
+
+    UROBOT_DATA.resources = result.data;
+
+    document.dispatchEvent(
+      new CustomEvent("urobot:resources-loaded", {
+        detail: result.data
+      })
+    );
+
+    return result;
+
+  } catch (error) {
+    console.error("UROBOT.HK Resources:", error);
+    return {
+      ok: false,
+      total: 0,
+      data: []
+    };
+  }
+}
+
+async function checkUrobotAPI() {
+  try {
+    const response = await fetch(
+      `${UROBOT_API}/api/health`
+    );
+
+    const result = await response.json();
+
+    UROBOT_DATA.connected =
+      response.ok &&
+      result.ok === true &&
+      result.database === "connected";
+
+    document.dispatchEvent(
+      new CustomEvent("urobot:api-status", {
+        detail: UROBOT_DATA.connected
+      })
+    );
+
+    return UROBOT_DATA.connected;
+
+  } catch (error) {
+    UROBOT_DATA.connected = false;
+    console.error("UROBOT.HK API connection:", error);
+    return false;
+  }
+}
+
+/* Load public data when the page starts */
+document.addEventListener("DOMContentLoaded", async () => {
+  await checkUrobotAPI();
+  await loadUrobotCategories();
+  await loadUrobotResources();
+});
+
+/* Public interface for future website modules */
+window.UROBOT = {
+  data: UROBOT_DATA,
+  checkAPI: checkUrobotAPI,
+  loadCategories: loadUrobotCategories,
+  loadResources: loadUrobotResources
+};
