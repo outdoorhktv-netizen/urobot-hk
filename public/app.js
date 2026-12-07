@@ -47,6 +47,8 @@ function setLanguage(next) {
   languageButton.textContent = next === "zh" ? "EN" : "繁中";
   languageButton.setAttribute("aria-label", next === "zh" ? "Switch to English" : "切換至繁體中文");
   filterCards(searchInput.value);
+  if (typeof renderLibraryCategories === "function") renderLibraryCategories();
+  if (typeof renderLibraryResources === "function") renderLibraryResources();
 }
 function filterCards(query) {
   const q = query.trim().toLocaleLowerCase();
