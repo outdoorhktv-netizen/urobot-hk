@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="UROBOT.HK — AI Robotics Hub. 探索機械人、人工智能、學習資源、軟件工具與研究。">
+  <title>UROBOT.HK — AI Robotics Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="UROBOT.HK home"><span class="brand-mark">U<span>·</span></span><span class="brand-name">UROBOT<span>.HK</span><small>AI ROBOTICS HUB</small></span></a>
+    <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#explore" data-i18n="navExplore">探索平台</a><a href="#academy" data-i18n="navAcademy">學習中心</a><a href="#about" data-i18n="navAbout">關於平台</a>
+      <button class="language-switch" type="button" aria-label="Switch language">EN</button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span><span data-i18n="eyebrow">為每一位機械人探索者而建</span></div>
+        <h1 data-i18n="heroTitle">走進機械人世界<br><em>由好奇，走向創造。</em></h1>
+        <p class="hero-description" data-i18n="heroDesc">一站式 AI Robotics Hub，連結學習知識、開發工具、模擬平台與前沿研究。由零開始，逐步建立你的機械人能力。</p>
+        <div class="hero-actions"><a class="button button-primary" href="#explore"><span data-i18n="exploreNow">開始探索</span><span aria-hidden="true">↗</span></a><a class="text-link" href="#academy" data-i18n="startLearning">探索學習路線 <span>→</span></a></div>
+        <div class="hero-meta"><div class="meta-item"><strong>01</strong><span data-i18n="metaOne">學習 · 從基礎開始</span></div><div class="meta-item"><strong>02</strong><span data-i18n="metaTwo">實作 · 掌握開發工具</span></div><div class="meta-item"><strong>03</strong><span data-i18n="metaThree">探索 · 連結研究與產業</span></div></div>
+      </div>
+      <div class="hero-visual" aria-label="Abstract robotics illustration">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div>
+        <div class="core"><div class="core-inner"><span class="core-eye"></span><span class="core-eye"></span><span class="core-line"></span></div></div>
+        <div class="float-tag tag-ai"><span class="tag-dot"></span> ARTIFICIAL INTELLIGENCE</div>
+        <div class="float-tag tag-robot">ROBOTICS <b>↗</b></div>
+        <div class="float-tag tag-code"><span>{ }</span> OPEN KNOWLEDGE</div>
+        <div class="visual-caption"><span>FIG. 001</span><span>HUMAN × MACHINE × INTELLIGENCE</span></div>
+      </div>
+    </section>
+    <section class="ticker" aria-label="Platform topics"><div class="ticker-track"><span>ROBOTICS</span><i>✳</i><span>ARTIFICIAL INTELLIGENCE</span><i>✳</i><span>ROS 2</span><i>✳</i><span>COMPUTER VISION</span><i>✳</i><span>AUTONOMOUS SYSTEMS</span><i>✳</i><span>ROBOTICS</span><i>✳</i><span>ARTIFICIAL INTELLIGENCE</span><i>✳</i><span>ROS 2</span><i>✳</i></div></section>
+    <section class="section explore-section" id="explore">
+      <div class="section-heading"><div><div class="section-kicker" data-i18n="kickerExplore">探索 UROBOT.HK</div><h2 data-i18n="exploreTitle">你的機械人知識入口<span class="accent">。</span></h2></div><p data-i18n="exploreDesc">從概念、程式到真實應用，按你的興趣與進度展開探索。</p></div>
+      <div class="search-wrap"><span class="search-icon">⌕</span><input id="moduleSearch" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="搜尋學習、工具、研究或應用…"><kbd>⌘ K</kbd></div>
+      <div class="module-grid" id="moduleGrid">
+        <a class="module-card card-feature" href="#academy" data-search="academy learning course lesson beginner python c++ ros 學習 課程 初學者">
+          <div class="card-top"><span class="module-number">01 / LEARN</span><span class="card-arrow">↗</span></div><div class="module-icon icon-academy">▤</div><h3 data-i18n="cardAcademy">Robotics Academy</h3><p data-i18n="descAcademy">循序漸進的學習路線、教學與實作練習，建立你的機械人基礎。</p><span class="card-foot" data-i18n="cardAcademyFoot">學習路線 · 教學 · 練習</span>
+        </a>
+        <a class="module-card" href="#library" data-search="library knowledge glossary sensors motors hardware concepts 知識 詞典 感測器 馬達">
+          <div class="card-top"><span class="module-number">02 / KNOW</span><span class="card-arrow">↗</span></div><div class="module-icon icon-library">⌘</div><h3 data-i18n="cardLibrary">Robotics Library</h3><p data-i18n="descLibrary">探索機械人原理、硬件、感測器、控制與演算法知識。</p><span class="card-foot" data-i18n="comingSoon">內容建設中</span>
+        </a>
+        <a class="module-card" href="#software" data-search="software finder ros ros2 opencv moveit github framework 工具 軟件">
+          <div class="card-top"><span class="module-number">03 / BUILD</span><span class="card-arrow">↗</span></div><div class="module-icon icon-software">⌘</div><h3 data-i18n="cardSoftware">Software Finder</h3><p data-i18n="descSoftware">尋找 ROS 2、OpenCV、MoveIt 等開發框架與實用工具。</p><span class="card-foot" data-i18n="comingSoon">內容建設中</span>
+        </a>
+        <a class="module-card" href="#simulator" data-search="simulator lab gazebo webots mujoco isaac sim simulation 模擬">
+          <div class="card-top"><span class="module-number">04 / SIMULATE</span><span class="card-arrow">↗</span></div><div class="module-icon icon-sim">◎</div><h3 data-i18n="cardSimulator">Simulator Lab</h3><p data-i18n="descSimulator">認識模擬器，在虛擬環境測試機械人與控制策略。</p><span class="card-foot" data-i18n="comingSoon">內容建設中</span>
+        </a>
+        <a class="module-card" href="#research" data-search="research papers journal conference institute 研究 論文 學術">
+          <div class="card-top"><span class="module-number">05 / DISCOVER</span><span class="card-arrow">↗</span></div><div class="module-icon icon-research">⌁</div><h3 data-i18n="cardResearch">Research Center</h3><p data-i18n="descResearch">追蹤學術論文、研究機構、技術方向與重要成果。</p><span class="card-foot" data-i18n="comingSoon">內容建設中</span>
+        </a>
+        <a class="module-card" href="#industry" data-search="industry companies products applications suppliers 產業 公司 產品">
+          <div class="card-top"><span class="module-number">06 / CONNECT</span><span class="card-arrow">↗</span></div><div class="module-icon icon-industry">◇</div><h3 data-i18n="cardIndustry">Industry Directory</h3><p data-i18n="descIndustry">連結機械人企業、產品、供應商與真實產業應用。</p><span class="card-foot" data-i18n="comingSoon">內容建設中</span>
+        </a>
+        <a class="module-card" href="#assistant" data-search="ai assistant chatbot ask guide project help 人工智能 助理 問答">
+          <div class="card-top"><span class="module-number">07 / ASSIST</span><span class="card-arrow">↗</span></div><div class="module-icon icon-assistant">✳</div><h3 data-i18n="cardAssistant">AI Robotics Assistant</h3><p data-i18n="descAssistant">以自然語言理解概念、解決問題，規劃你的機械人專案。</p><span class="card-foot" data-i18n="comingSoon">內容建設中</span>
+        </a>
+        <a class="module-card" href="#myrobotics" data-search="my robotics account bookmark progress notes project 個人 收藏 進度">
+          <div class="card-top"><span class="module-number">08 / PERSONAL</span><span class="card-arrow">↗</span></div><div class="module-icon icon-personal">◉</div><h3 data-i18n="cardPersonal">My Robotics</h3><p data-i18n="descPersonal">收藏資源、記錄學習進度與管理你的個人專案。</p><span class="card-foot" data-i18n="comingSoon">即將推出</span>
+        </a>
+      </div>
+      <p class="no-results" id="noResults" hidden data-i18n="noResults">找不到相關項目，試試其他關鍵字。</p>
+    </section>
+    <section class="academy-band" id="academy"><div class="academy-glow"></div><div class="academy-content"><div class="section-kicker" data-i18n="kickerAcademy">從零開始，逐步進階</div><h2 data-i18n="academyTitle">把好奇心，變成<br><em>真正做得到的能力。</em></h2><p data-i18n="academyDesc">由機械人入門、Python 程式、電子與感測器，到 ROS 2、電腦視覺與自主導航，建立清晰的學習方向。</p><div class="learning-tags"><span>ROBOTICS 101</span><span>PYTHON</span><span>ROS 2</span><span>COMPUTER VISION</span><span>AI & ML</span></div><a href="#explore" class="button button-light"><span data-i18n="viewLearning">查看學習模組</span><span>↗</span></a></div><div class="path-graphic"><div class="path-line"></div><div class="path-node node-one"><b>01</b><span>FOUNDATION</span></div><div class="path-node node-two"><b>02</b><span>PROGRAMMING</span></div><div class="path-node node-three"><b>03</b><span>INTELLIGENCE</span></div><div class="path-node node-four"><b>04</b><span>ROBOTICS</span></div></div></section>
+    <section class="section about-section" id="about"><div class="about-label"><div class="section-kicker" data-i18n="kickerAbout">我們的方向</div><span class="about-index">UROBOT.HK / 2026</span></div><div class="about-main"><h2 data-i18n="aboutTitle">讓機械人知識<br>更容易被找到、<br><em>理解與實踐。</em></h2><p data-i18n="aboutDesc">UROBOT.HK 致力建立一個開放、清晰、持續成長的機械人與人工智能知識平台。無論你是初學者、學生、工程師或研究人員，都可以在這裡找到下一步。</p><div class="principles"><div><b>01</b><span data-i18n="principleOne">開放知識<br>Open Knowledge</span></div><div><b>02</b><span data-i18n="principleTwo">實踐導向<br>Learn by Building</span></div><div><b>03</b><span data-i18n="principleThree">連結社群<br>Connected Ecosystem</span></div></div></div></section>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark">U<span>·</span></span><span class="brand-name">UROBOT<span>.HK</span><small>AI ROBOTICS HUB</small></span></a><p data-i18n="footerLine">探索 · 學習 · 創造未來</p><span>© 2026 UROBOT.HK</span></footer>
+</body></html>
