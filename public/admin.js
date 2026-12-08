@@ -220,12 +220,9 @@ async function loadEditor(id) {
         : t("確定撤回發布？文章將重新變成草稿。", "Unpublish this article and return it to drafts?");
       if (!window.confirm(confirmText)) return;
       try {
-        if (form.querySelector('[name="title_zh"]').value.trim() !== r.title_zh ||
-            form.querySelector('[name="content_zh"]').value !== r.content_zh) {
-          const data = Object.fromEntries(new FormData(form).entries());
-          data.is_featured = featured.checked;
-          await api("/admin/resources/" + r.id + "/update", { method: "POST", body: JSON.stringify(data) });
-        }
+        const data = Object.fromEntries(new FormData(form).entries());
+        data.is_featured = featured.checked;
+        await api("/admin/resources/" + r.id + "/update", { method: "POST", body: JSON.stringify(data) });
         await api("/admin/resources/" + r.id + "/" + action, { method: "POST", body: "{}" });
         await loadResources();
         await loadEditor(r.id);
