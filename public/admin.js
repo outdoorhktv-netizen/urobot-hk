@@ -212,7 +212,7 @@ function renderEditor(r, isNew) {
   const preview = document.createElement("button");
   preview.type = "button"; preview.className = "secondary-button"; preview.textContent = t("預覽文章", "Preview");
   actions.append(save, preview);
-  if (!isNew) {
+  if (!isNew && r.status !== "archived") {
     const publish = document.createElement("button");
     publish.type = "button"; publish.className = "secondary-button";
     publish.textContent = r.status === "published" ? t("撤回發布", "Unpublish") : t("發布文章", "Publish");
