@@ -234,6 +234,37 @@ function renderEditor(r, isNew) {
       } catch (error) { window.alert(error.message); }
     });
   }
+  if (!isNew) {
+    if (r.status === "archived") {
+      const restore = document.createElement("button");
+      restore.type = "button"; restore.className = "secondary-button";
+      restore.textContent = t("還原文章", "Restore article");
+      actions.append(restore);
+      restore.addEventListener("click", async () => {
+        if (!window.confirm(t("確定還原這篇文章？還原後會成為草稿，不會自動公開。", "Restore this article? It will return as a draft and will not be published automatically."))) return;
+        try {
+          await api("/admin/resources/" + r.id + "/restore", { method: "POST", body: "{}" });
+          selectedResource = null;
+          await loadResources();
+          window.alert(t("文章已還原為草稿。", "Article restored as a draft."));
+        } catch (error) { window.alert(error.message); }
+      });
+    } else {
+      const archive = document.createElement("button");
+      archive.type = "button"; archive.className = "secondary-button";
+      archive.textContent = t("移至回收區", "Move to recycle bin");
+      actions.append(archive);
+      archive.addEventListener("click", async () => {
+        if (!window.confirm(t("確定將這篇文章移至回收區？文章會立即從公開網站隱藏，之後仍可還原。", "Move this article to the recycle bin? It will immediately disappear from the public website and can be restored later."))) return;
+        try {
+          await api("/admin/resources/" + r.id + "/archive", { method: "POST", body: "{}" });
+          selectedResource = null;
+          await loadResources();
+          window.alert(t("文章已移至回收區。", "Article moved to the recycle bin."));
+        } catch (error) { window.alert(error.message); }
+      });
+    }
+  }
   form.append(actions);
   const slugInput = form.elements.namedItem("slug");
   const englishTitleInput = form.elements.namedItem("title_en");
