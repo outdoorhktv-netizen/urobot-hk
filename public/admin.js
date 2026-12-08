@@ -279,7 +279,7 @@ loginForm.addEventListener("submit", async event => {
   finally { button.disabled = false; }
 });
 document.querySelector("#logoutButton").addEventListener("click", async () => {
-  try { await api("/auth/logout", { method: "POST", body: "{}"); }
+  try { await api("/auth/logout", { method: "POST", body: "{}" }); }
   finally { showLogin(); setMessage(t("已安全登出。", "You have signed out."), false); }
 });
 document.querySelector("#languageToggle").addEventListener("click", () => {
