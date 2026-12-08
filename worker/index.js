@@ -346,7 +346,7 @@ async function handleRequest(request, env) {
         conditions.push("r.status = ?");
         params.push(status);
       }
-      if (categoryId && /^\\d+$/.test(categoryId)) {
+      if (categoryId && /^\d+$/.test(categoryId)) {
         conditions.push("r.category_id = ?");
         params.push(Number(categoryId));
       }
@@ -370,7 +370,7 @@ async function handleRequest(request, env) {
       return json({ ok: true, total: result.results.length, data: result.results }, 200, origin);
     }
 
-    const updateMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)\\/update$/);
+    const updateMatch = path.match(/^\/api\/admin\/resources\/(\d+)\/update$/);
     if (updateMatch && request.method === "POST") {
       if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
       const user = await currentUser(request, env);
@@ -401,7 +401,7 @@ async function handleRequest(request, env) {
           !["both", "zh", "en"].includes(fields.language)) {
         return json({ ok: false, error: "分類、程度或語言設定無效。" }, 400, origin);
       }
-      if (fields.source_url && !/^https?:\\/\\//i.test(fields.source_url)) {
+      if (fields.source_url && !/^https?:\/\//i.test(fields.source_url)) {
         return json({ ok: false, error: "參考來源必須使用 http:// 或 https:// 網址。" }, 400, origin);
       }
       const existing = await env.DB.prepare("SELECT id FROM resources WHERE id = ?").bind(id).first();
@@ -418,7 +418,7 @@ async function handleRequest(request, env) {
       return json({ ok: true, message: "Draft saved", id }, 200, origin);
     }
 
-    const publishMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)\\/publish$/);
+    const publishMatch = path.match(/^\/api\/admin\/resources\/(\d+)\/publish$/);
     if (publishMatch && request.method === "POST") {
       if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
       const user = await currentUser(request, env);
@@ -436,7 +436,7 @@ async function handleRequest(request, env) {
       return json({ ok: true, message: "Resource published", id, status: "published" }, 200, origin);
     }
 
-    const unpublishMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)\\/unpublish$/);
+    const unpublishMatch = path.match(/^\/api\/admin\/resources\/(\d+)\/unpublish$/);
     if (unpublishMatch && request.method === "POST") {
       if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
       const user = await currentUser(request, env);
@@ -448,7 +448,7 @@ async function handleRequest(request, env) {
       return json({ ok: true, message: "Resource moved to drafts", id, status: "draft" }, 200, origin);
     }
 
-    const detailMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)$/);
+    const detailMatch = path.match(/^\/api\/admin\/resources\/(\d+)$/);
     if (detailMatch && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
