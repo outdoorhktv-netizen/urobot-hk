@@ -334,6 +334,25 @@ async function handleRequest(request, env) {
       return json({ ok: true, total: count?.total || 0, limit, offset, data: result.results }, 200, origin);
     }
 
+
+    const publicResourceMatch = path.match(/^\/api\/resources\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+    if (publicResourceMatch && request.method === "GET") {
+      const slug = publicResourceMatch[1];
+      const resource = await env.DB.prepare(`
+        SELECT r.id, r.title_zh, r.title_en, r.slug, r.summary_zh, r.summary_en,
+               r.content_zh, r.content_en, r.resource_type, r.source_url,
+               r.category_id, r.difficulty, r.language, r.is_featured, r.created_at,
+               c.name_zh AS category_name_zh, c.name_en AS category_name_en,
+               c.slug AS category_slug
+        FROM resources r
+        LEFT JOIN categories c ON c.id = r.category_id
+        WHERE r.slug = ? AND r.status = 'published'
+        LIMIT 1
+      `).bind(slug).first();
+      if (!resource) return json({ ok: false, error: "Resource not found" }, 404, origin);
+      return json({ ok: true, data: resource }, 200, origin);
+    }
+
     if (path === "/api/admin/resources" && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
