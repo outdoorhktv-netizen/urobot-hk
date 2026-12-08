@@ -410,7 +410,7 @@ async function handleRequest(request, env) {
         UPDATE resources SET title_zh = ?, title_en = ?, slug = ?,
           summary_zh = ?, summary_en = ?, content_zh = ?, content_en = ?,
           resource_type = ?, source_url = ?, category_id = ?, difficulty = ?,
-          language = ?, is_featured = ?, status = 'draft', updated_at = CURRENT_TIMESTAMP
+          language = ?, is_featured = ?, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).bind(titleZh, fields.title_en, slug, fields.summary_zh, fields.summary_en,
         fields.content_zh, fields.content_en, fields.resource_type, fields.source_url,
