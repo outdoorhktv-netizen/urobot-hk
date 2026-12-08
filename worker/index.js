@@ -2,7 +2,8 @@ const SITE_ORIGIN = "https://urobot-hk.pages.dev";
 const PREVIEW_DOMAIN = ".urobot-hk.pages.dev";
 const SESSION_COOKIE = "urobot_session";
 const SESSION_HOURS = 12;
-const PASSWORD_ITERATIONS = 310000;
+// Cloudflare Workers WebCrypto currently supports at most 100,000 PBKDF2 iterations.
+const PASSWORD_ITERATIONS = 100000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 5;
 
@@ -78,7 +79,7 @@ async function verifyPassword(password, stored) {
   const parts = String(stored || "").split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256") return false;
   const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 100000) return false;
   const saltText = parts[2];
   const saltB64 = saltText.replace(/-/g, "+").replace(/_/g, "/");
   const saltBytes = Uint8Array.from(atob(saltB64 + "=".repeat((4 - saltB64.length % 4) % 4)), c => c.charCodeAt(0));
