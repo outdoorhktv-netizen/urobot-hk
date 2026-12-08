@@ -212,7 +212,7 @@ function renderEditor(r, isNew) {
   const preview = document.createElement("button");
   preview.type = "button"; preview.className = "secondary-button"; preview.textContent = t("預覽文章", "Preview");
   actions.append(save, preview);
-  if (!isNew) {
+  if (!isNew && r.status !== "archived") {
     const publish = document.createElement("button");
     publish.type = "button"; publish.className = "secondary-button";
     publish.textContent = r.status === "published" ? t("撤回發布", "Unpublish") : t("發布文章", "Publish");
@@ -233,6 +233,37 @@ function renderEditor(r, isNew) {
         window.alert(action === "publish" ? t("文章已發布。", "Article published.") : t("文章已撤回並轉為草稿。", "Article unpublished and moved to drafts."));
       } catch (error) { window.alert(error.message); }
     });
+  }
+  if (!isNew) {
+    if (r.status === "archived") {
+      const restore = document.createElement("button");
+      restore.type = "button"; restore.className = "secondary-button";
+      restore.textContent = t("還原文章", "Restore article");
+      actions.append(restore);
+      restore.addEventListener("click", async () => {
+        if (!window.confirm(t("確定還原這篇文章？還原後會成為草稿，不會自動公開。", "Restore this article? It will return as a draft and will not be published automatically."))) return;
+        try {
+          await api("/admin/resources/" + r.id + "/restore", { method: "POST", body: "{}" });
+          selectedResource = null;
+          await loadResources();
+          window.alert(t("文章已還原為草稿。", "Article restored as a draft."));
+        } catch (error) { window.alert(error.message); }
+      });
+    } else {
+      const archive = document.createElement("button");
+      archive.type = "button"; archive.className = "secondary-button";
+      archive.textContent = t("移至回收區", "Move to recycle bin");
+      actions.append(archive);
+      archive.addEventListener("click", async () => {
+        if (!window.confirm(t("確定將這篇文章移至回收區？文章會立即從公開網站隱藏，之後仍可還原。", "Move this article to the recycle bin? It will immediately disappear from the public website and can be restored later."))) return;
+        try {
+          await api("/admin/resources/" + r.id + "/archive", { method: "POST", body: "{}" });
+          selectedResource = null;
+          await loadResources();
+          window.alert(t("文章已移至回收區。", "Article moved to the recycle bin."));
+        } catch (error) { window.alert(error.message); }
+      });
+    }
   }
   form.append(actions);
   const slugInput = form.elements.namedItem("slug");
