@@ -525,7 +525,7 @@ async function handleRequest(request, env) {
       return json({ ok: true, message: "Resource moved to drafts", id, status: "draft" }, 200, origin);
     }
 
-    const archiveMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)\\/archive$/);
+    const archiveMatch = path.match(/^\/api\/admin\/resources\/(\\d+)\/archive$/);
     if (archiveMatch && request.method === "POST") {
       if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
       const user = await currentUser(request, env);
@@ -538,7 +538,7 @@ async function handleRequest(request, env) {
       return json({ ok: true, message: "Resource moved to recycle bin", id, status: "archived" }, 200, origin);
     }
 
-    const restoreMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)\\/restore$/);
+    const restoreMatch = path.match(/^\/api\/admin\/resources\/(\\d+)\/restore$/);
     if (restoreMatch && request.method === "POST") {
       if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
       const user = await currentUser(request, env);
