@@ -338,21 +338,114 @@ async function handleRequest(request, env) {
       const user = await currentUser(request, env);
       if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
       const status = url.searchParams.get("status");
-      const allowedStatus = ["draft", "published", "archived"];
-      const filter = allowedStatus.includes(status) ? "WHERE r.status = ?" : "";
-      const params = filter ? [status] : [];
+      const categoryId = url.searchParams.get("category_id");
+      const keyword = (url.searchParams.get("q") || "").trim().slice(0, 120);
+      const conditions = [];
+      const params = [];
+      if (["draft", "published", "archived"].includes(status)) {
+        conditions.push("r.status = ?");
+        params.push(status);
+      }
+      if (categoryId && /^\d+$/.test(categoryId)) {
+        conditions.push("r.category_id = ?");
+        params.push(Number(categoryId));
+      }
+      if (keyword) {
+        conditions.push("(r.title_zh LIKE ? OR r.title_en LIKE ? OR r.summary_zh LIKE ? OR r.summary_en LIKE ?)");
+        const term = "%" + keyword + "%";
+        params.push(term, term, term, term);
+      }
+      const filter = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
       const result = await env.DB.prepare(`
         SELECT r.id, r.title_zh, r.title_en, r.slug, r.summary_zh, r.summary_en,
-               r.content_zh, r.content_en, r.resource_type, r.source_url,
-               r.category_id, c.name_zh AS category_name_zh,
-               c.name_en AS category_name_en, r.difficulty, r.language,
-               r.status, r.is_featured, r.created_at, r.updated_at
+               r.resource_type, r.source_url, r.category_id,
+               c.name_zh AS category_name_zh, c.name_en AS category_name_en,
+               r.difficulty, r.language, r.status, r.is_featured,
+               r.created_at, r.updated_at
         FROM resources r LEFT JOIN categories c ON c.id = r.category_id
         ${filter}
         ORDER BY r.updated_at DESC, r.id DESC
-        LIMIT 100
+        LIMIT 200
       `).bind(...params).all();
       return json({ ok: true, total: result.results.length, data: result.results }, 200, origin);
+    }
+
+    const updateMatch = path.match(/^\/api\/admin\/resources\/(\d+)\/update$/);
+    if (updateMatch && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const body = await readJson(request);
+      if (!body) return json({ ok: false, error: "Invalid request body" }, 400, origin);
+      const id = Number(updateMatch[1]);
+      const titleZh = String(body.title_zh || "").trim();
+      const slug = String(body.slug || "").trim().toLowerCase();
+      if (!titleZh || titleZh.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 180) {
+        return json({ ok: false, error: "請填寫中文標題及有效網址代稱（只可使用英文小寫、數字及連字號）。" }, 400, origin);
+      }
+      const fields = {
+        title_en: String(body.title_en || "").trim().slice(0, 200),
+        summary_zh: String(body.summary_zh || "").trim().slice(0, 1000),
+        summary_en: String(body.summary_en || "").trim().slice(0, 1000),
+        content_zh: String(body.content_zh || ""),
+        content_en: String(body.content_en || ""),
+        resource_type: String(body.resource_type || "article").trim().slice(0, 40),
+        source_url: String(body.source_url || "").trim().slice(0, 2000),
+        category_id: Number(body.category_id),
+        difficulty: String(body.difficulty || "beginner"),
+        language: String(body.language || "both"),
+        is_featured: body.is_featured ? 1 : 0
+      };
+      if (!Number.isInteger(fields.category_id) || fields.category_id < 1 ||
+          !["beginner", "intermediate", "advanced"].includes(fields.difficulty) ||
+          !["both", "zh", "en"].includes(fields.language)) {
+        return json({ ok: false, error: "分類、程度或語言設定無效。" }, 400, origin);
+      }
+      if (fields.source_url && !/^https?:\/\//i.test(fields.source_url)) {
+        return json({ ok: false, error: "參考來源必須使用 http:// 或 https:// 網址。" }, 400, origin);
+      }
+      const existing = await env.DB.prepare("SELECT id FROM resources WHERE id = ?").bind(id).first();
+      if (!existing) return json({ ok: false, error: "Resource not found" }, 404, origin);
+      await env.DB.prepare(`
+        UPDATE resources SET title_zh = ?, title_en = ?, slug = ?,
+          summary_zh = ?, summary_en = ?, content_zh = ?, content_en = ?,
+          resource_type = ?, source_url = ?, category_id = ?, difficulty = ?,
+          language = ?, is_featured = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).bind(titleZh, fields.title_en, slug, fields.summary_zh, fields.summary_en,
+        fields.content_zh, fields.content_en, fields.resource_type, fields.source_url,
+        fields.category_id, fields.difficulty, fields.language, fields.is_featured, id).run();
+      return json({ ok: true, message: "Draft saved", id }, 200, origin);
+    }
+
+    const publishMatch = path.match(/^\/api\/admin\/resources\/(\d+)\/publish$/);
+    if (publishMatch && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const id = Number(publishMatch[1]);
+      const resource = await env.DB.prepare(
+        "SELECT title_zh, content_zh FROM resources WHERE id = ?"
+      ).bind(id).first();
+      if (!resource) return json({ ok: false, error: "Resource not found" }, 404, origin);
+      if (!String(resource.title_zh || "").trim() || !String(resource.content_zh || "").trim()) {
+        return json({ ok: false, error: "發布前必須填寫中文標題及正文。" }, 400, origin);
+      }
+      await env.DB.prepare("UPDATE resources SET status = 'published', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .bind(id).run();
+      return json({ ok: true, message: "Resource published", id, status: "published" }, 200, origin);
+    }
+
+    const unpublishMatch = path.match(/^\/api\/admin\/resources\/(\d+)\/unpublish$/);
+    if (unpublishMatch && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const id = Number(unpublishMatch[1]);
+      const result = await env.DB.prepare("UPDATE resources SET status = 'draft', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .bind(id).run();
+      if (!result.meta?.changes) return json({ ok: false, error: "Resource not found" }, 404, origin);
+      return json({ ok: true, message: "Resource moved to drafts", id, status: "draft" }, 200, origin);
     }
 
     const detailMatch = path.match(/^\/api\/admin\/resources\/(\d+)$/);
