@@ -178,7 +178,7 @@ function renderEditor(r, isNew) {
   title.textContent = isNew ? t("新增文章", "New article") : t("編輯文章 #" + r.id, "Edit article #" + r.id);
   const status = document.createElement("span");
   status.className = "status-pill";
-  status.textContent = t("草稿", "Draft");
+  status.textContent = r.status === "published" ? t("已發布", "Published") : r.status === "archived" ? t("已封存", "Archived") : t("草稿", "Draft");
   heading.append(title, status);
   const form = document.createElement("form");
   form.id = "resourceEditor";
@@ -261,16 +261,16 @@ function renderEditor(r, isNew) {
     } catch (error) { window.alert(error.message); }
     finally { save.disabled = false; }
   });
-  preview.addEventListener("click", () => showArticlePreview(isNew ? null : r.id, form));
+  preview.addEventListener("click", () => showArticlePreview(isNew ? null : r.id, form, r.status));
   previewPanel.append(heading, form);
 }
-async function showArticlePreview(id, form) {
+async function showArticlePreview(id, form, status = "draft") {
   const data = Object.fromEntries(new FormData(form).entries());
   previewPanel.replaceChildren();
   const back = document.createElement("button");
   back.type = "button"; back.className = "secondary-button";
   back.textContent = t("返回編輯", "Back to editor");
-  back.addEventListener("click", () => id ? loadEditor(id) : openNewArticle());
+  back.addEventListener("click", () => renderEditor({ ...data, id, status, is_featured: form.elements.namedItem("is_featured").checked ? 1 : 0 }, !id));
   const article = document.createElement("div");
   article.className = "article-preview";
   const zhTitle = document.createElement("h2"); zhTitle.textContent = data.title_zh;
