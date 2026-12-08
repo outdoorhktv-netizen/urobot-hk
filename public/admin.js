@@ -16,6 +16,7 @@ const welcomeText = document.querySelector("#welcomeText");
 const searchInput = document.querySelector("#searchInput");
 const statusFilter = document.querySelector("#statusFilter");
 const categoryFilter = document.querySelector("#categoryFilter");
+const newArticleButton = document.querySelector("#newArticleButton");
 
 function t(zh, en) { return currentLanguage === "zh" ? zh : en; }
 function setLanguage(next) {
@@ -153,66 +154,69 @@ async function loadEditor(id) {
   previewPanel.append(loading);
   try {
     const result = await api("/admin/resources/" + encodeURIComponent(id));
-    const r = result.data;
+    renderEditor(result.data, false);
+  } catch (error) {
     previewPanel.replaceChildren();
-    const heading = document.createElement("div");
-    heading.className = "editor-heading";
-    const title = document.createElement("h2");
-    title.textContent = t("編輯文章 #" + r.id, "Edit article #" + r.id);
-    const status = document.createElement("span");
-    status.className = "status-pill";
-    status.textContent = r.status === "published" ? t("已發布", "Published") : r.status === "archived" ? t("已封存", "Archived") : t("草稿", "Draft");
-    heading.append(title, status);
-    const form = document.createElement("form");
-    form.id = "resourceEditor";
-    form.className = "resource-editor";
-    form.append(
-      field(t("中文標題", "Chinese title"), "title_zh", r.title_zh),
-      field(t("英文標題", "English title"), "title_en", r.title_en),
-      field(t("網址代稱（slug）", "URL slug"), "slug", r.slug),
-      field(t("中文摘要", "Chinese summary"), "summary_zh", r.summary_zh, "text", 3),
-      field(t("英文摘要", "English summary"), "summary_en", r.summary_en, "text", 3),
-      field(t("中文正文", "Chinese content"), "content_zh", r.content_zh, "text", 10),
-      field(t("英文正文", "English content"), "content_en", r.content_en, "text", 10)
-    );
-    form.append(
-      selectField(t("分類", "Category"), "category_id", categories.map(c => [currentLanguage === "zh" ? c.name_zh : c.name_en, String(c.id)]), r.category_id),
-      selectField(t("難度", "Difficulty"), "difficulty", [[t("初級", "Beginner"), "beginner"], [t("中級", "Intermediate"), "intermediate"], [t("進階", "Advanced"), "advanced"]], r.difficulty),
-      selectField(t("語言", "Language"), "language", [[t("中英雙語", "Chinese + English"), "both"], [t("中文", "Chinese"), "zh"], [t("英文", "English"), "en"]], r.language),
-      selectField(t("內容類型", "Resource type"), "resource_type", [["Article", "article"], ["Tutorial", "tutorial"], ["Paper", "paper"], ["Video", "video"], ["Course", "course"]], r.resource_type || "article"),
-      field(t("參考來源網址", "Reference URL"), "source_url", r.source_url, "url")
-    );
-    const featuredWrap = document.createElement("label");
-    featuredWrap.className = "featured-field";
-    const featured = document.createElement("input");
-    featured.type = "checkbox"; featured.name = "is_featured"; featured.checked = Number(r.is_featured) === 1;
-    featuredWrap.append(featured, document.createTextNode(t("設為精選文章", "Feature this resource")));
-    form.append(featuredWrap);
-    const actions = document.createElement("div");
-    actions.className = "editor-actions";
-    const save = document.createElement("button");
-    save.type = "submit"; save.className = "primary-button"; save.textContent = t("儲存變更", "Save changes");
-    const preview = document.createElement("button");
-    preview.type = "button"; preview.className = "secondary-button"; preview.textContent = t("預覽文章", "Preview");
+    const message = document.createElement("p");
+    message.className = "message error"; message.textContent = error.message; previewPanel.append(message);
+  }
+}
+function openNewArticle() {
+  selectedResource = "new";
+  renderEditor({
+    title_zh: "", title_en: "", slug: "", summary_zh: "", summary_en: "",
+    content_zh: "", content_en: "", category_id: categories[0]?.id || "",
+    difficulty: "beginner", language: "both", resource_type: "article",
+    source_url: "", is_featured: 0, status: "draft"
+  }, true);
+}
+function renderEditor(r, isNew) {
+  previewPanel.replaceChildren();
+  const heading = document.createElement("div");
+  heading.className = "editor-heading";
+  const title = document.createElement("h2");
+  title.textContent = isNew ? t("新增文章", "New article") : t("編輯文章 #" + r.id, "Edit article #" + r.id);
+  const status = document.createElement("span");
+  status.className = "status-pill";
+  status.textContent = t("草稿", "Draft");
+  heading.append(title, status);
+  const form = document.createElement("form");
+  form.id = "resourceEditor";
+  form.className = "resource-editor";
+  form.append(
+    field(t("中文標題", "Chinese title"), "title_zh", r.title_zh),
+    field(t("英文標題", "English title"), "title_en", r.title_en),
+    field(t("網址代稱（slug）", "URL slug"), "slug", r.slug),
+    field(t("中文摘要", "Chinese summary"), "summary_zh", r.summary_zh, "text", 3),
+    field(t("英文摘要", "English summary"), "summary_en", r.summary_en, "text", 3),
+    field(t("中文正文", "Chinese content"), "content_zh", r.content_zh, "text", 10),
+    field(t("英文正文", "English content"), "content_en", r.content_en, "text", 10)
+  );
+  form.append(
+    selectField(t("分類", "Category"), "category_id", categories.map(c => [currentLanguage === "zh" ? c.name_zh : c.name_en, String(c.id)]), r.category_id),
+    selectField(t("難度", "Difficulty"), "difficulty", [[t("初級", "Beginner"), "beginner"], [t("中級", "Intermediate"), "intermediate"], [t("進階", "Advanced"), "advanced"]], r.difficulty),
+    selectField(t("語言", "Language"), "language", [[t("中英雙語", "Chinese + English"), "both"], [t("中文", "Chinese"), "zh"], [t("英文", "English"), "en"]], r.language),
+    selectField(t("內容類型", "Resource type"), "resource_type", [["Article", "article"], ["Tutorial", "tutorial"], ["Paper", "paper"], ["Video", "video"], ["Course", "course"]], r.resource_type || "article"),
+    field(t("參考來源網址", "Reference URL"), "source_url", r.source_url, "url")
+  );
+  const featuredWrap = document.createElement("label");
+  featuredWrap.className = "featured-field";
+  const featured = document.createElement("input");
+  featured.type = "checkbox"; featured.name = "is_featured"; featured.checked = Number(r.is_featured) === 1;
+  featuredWrap.append(featured, document.createTextNode(t("設為精選文章", "Feature this resource")));
+  form.append(featuredWrap);
+  const actions = document.createElement("div");
+  actions.className = "editor-actions";
+  const save = document.createElement("button");
+  save.type = "submit"; save.className = "primary-button"; save.textContent = isNew ? t("儲存草稿", "Save draft") : t("儲存變更", "Save changes");
+  const preview = document.createElement("button");
+  preview.type = "button"; preview.className = "secondary-button"; preview.textContent = t("預覽文章", "Preview");
+  actions.append(save, preview);
+  if (!isNew) {
     const publish = document.createElement("button");
     publish.type = "button"; publish.className = "secondary-button";
     publish.textContent = r.status === "published" ? t("撤回發布", "Unpublish") : t("發布文章", "Publish");
-    actions.append(save, preview, publish);
-    form.append(actions);
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const data = Object.fromEntries(new FormData(form).entries());
-      data.is_featured = featured.checked;
-      save.disabled = true;
-      try {
-        await api("/admin/resources/" + r.id + "/update", { method: "POST", body: JSON.stringify(data) });
-        setMessage(t("文章已儲存。", "Article saved."), false);
-        await loadResources();
-        await loadEditor(r.id);
-      } catch (error) { window.alert(error.message); }
-      finally { save.disabled = false; }
-    });
-    preview.addEventListener("click", () => showArticlePreview(r.id, form));
+    actions.append(publish);
     publish.addEventListener("click", async () => {
       const action = r.status === "published" ? "unpublish" : "publish";
       const confirmText = action === "publish"
@@ -229,12 +233,36 @@ async function loadEditor(id) {
         window.alert(action === "publish" ? t("文章已發布。", "Article published.") : t("文章已撤回並轉為草稿。", "Article unpublished and moved to drafts."));
       } catch (error) { window.alert(error.message); }
     });
-    previewPanel.append(heading, form);
-  } catch (error) {
-    previewPanel.replaceChildren();
-    const message = document.createElement("p");
-    message.className = "message error"; message.textContent = error.message; previewPanel.append(message);
   }
+  form.append(actions);
+  const slugInput = form.elements.namedItem("slug");
+  const englishTitleInput = form.elements.namedItem("title_en");
+  if (isNew) {
+    let slugTouched = false;
+    slugInput.addEventListener("input", () => { slugTouched = true; });
+    englishTitleInput.addEventListener("input", () => {
+      if (!slugTouched) slugInput.value = englishTitleInput.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 150);
+    });
+  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    data.is_featured = featured.checked;
+    save.disabled = true;
+    try {
+      const result = await api(isNew ? "/admin/resources" : "/admin/resources/" + r.id + "/update", {
+        method: "POST", body: JSON.stringify(data)
+      });
+      const savedId = isNew ? result.id : r.id;
+      setMessage(isNew ? t("新文章已儲存為草稿。", "New article saved as a draft.") : t("文章已儲存。", "Article saved."), false);
+      selectedResource = Number(savedId);
+      await loadResources();
+      await loadEditor(savedId);
+    } catch (error) { window.alert(error.message); }
+    finally { save.disabled = false; }
+  });
+  preview.addEventListener("click", () => showArticlePreview(isNew ? null : r.id, form));
+  previewPanel.append(heading, form);
 }
 async function showArticlePreview(id, form) {
   const data = Object.fromEntries(new FormData(form).entries());
@@ -242,7 +270,7 @@ async function showArticlePreview(id, form) {
   const back = document.createElement("button");
   back.type = "button"; back.className = "secondary-button";
   back.textContent = t("返回編輯", "Back to editor");
-  back.addEventListener("click", () => loadEditor(id));
+  back.addEventListener("click", () => id ? loadEditor(id) : openNewArticle());
   const article = document.createElement("div");
   article.className = "article-preview";
   const zhTitle = document.createElement("h2"); zhTitle.textContent = data.title_zh;
@@ -286,6 +314,7 @@ document.querySelector("#languageToggle").addEventListener("click", () => {
   setLanguage(currentLanguage === "zh" ? "en" : "zh");
   if (!dashboard.hidden) { loadCategories().then(loadResources); }
 });
+newArticleButton.addEventListener("click", openNewArticle);
 statusFilter.addEventListener("change", loadResources);
 categoryFilter.addEventListener("change", loadResources);
 let searchTimer;
