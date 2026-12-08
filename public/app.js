@@ -303,14 +303,23 @@ function renderLibraryResources(append = false) {
     summary.textContent = resourceValue(resource, language === "zh" ? ["summary_zh", "description_zh", "summary", "description", "summary_en"] : ["summary_en", "summary", "description", "description_en", "summary_zh"], "");
     article.append(type, heading);
     if (summary.textContent) article.append(summary);
-    const url = resourceValue(resource, ["url", "source_url", "external_url", "link"], "");
-    if (url && /^https?:\/\//i.test(url)) {
-      const link = document.createElement("a");
-      link.href = url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = language === "zh" ? "開啟資源 ↗" : "Open resource ↗";
-      article.append(link);
+    const slug = String(resource.slug || "");
+    if (slug) {
+      const readLink = document.createElement("a");
+      readLink.className = "resource-read-link";
+      readLink.href = `/article.html?slug=${encodeURIComponent(slug)}`;
+      readLink.textContent = language === "zh" ? "閱讀文章 →" : "Read article →";
+      article.append(readLink);
+    }
+    const sourceUrl = resourceValue(resource, ["source_url"], "");
+    if (sourceUrl && /^https?:\/\//i.test(sourceUrl)) {
+      const sourceLink = document.createElement("a");
+      sourceLink.className = "resource-source-link";
+      sourceLink.href = sourceUrl;
+      sourceLink.target = "_blank";
+      sourceLink.rel = "noopener noreferrer";
+      sourceLink.textContent = language === "zh" ? "延伸參考 ↗" : "Further reading ↗";
+      article.append(sourceLink);
     }
     libraryResourcesGrid.append(article);
   });
