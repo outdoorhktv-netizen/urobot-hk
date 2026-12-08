@@ -353,6 +353,64 @@ async function handleRequest(request, env) {
       return json({ ok: true, data: resource }, 200, origin);
     }
 
+    if (path === "/api/admin/resources" && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const body = await readJson(request);
+      if (!body) return json({ ok: false, error: "Invalid request body" }, 400, origin);
+
+      const titleZh = String(body.title_zh || "").trim();
+      const titleEn = String(body.title_en || "").trim().slice(0, 200);
+      const categoryId = Number(body.category_id);
+      const difficulty = String(body.difficulty || "beginner");
+      const language = String(body.language || "both");
+      const sourceUrl = String(body.source_url || "").trim().slice(0, 2000);
+      if (!titleZh || titleZh.length > 200) {
+        return json({ ok: false, error: "請填寫中文標題（最多 200 字）。" }, 400, origin);
+      }
+      if (!Number.isInteger(categoryId) || categoryId < 1 ||
+          !["beginner", "intermediate", "advanced"].includes(difficulty) ||
+          !["both", "zh", "en"].includes(language)) {
+        return json({ ok: false, error: "分類、程度或語言設定無效。" }, 400, origin);
+      }
+      if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
+        return json({ ok: false, error: "參考來源必須使用 http:// 或 https:// 網址。" }, 400, origin);
+      }
+      const category = await env.DB.prepare(
+        "SELECT id FROM categories WHERE id = ? AND is_active = 1"
+      ).bind(categoryId).first();
+      if (!category) return json({ ok: false, error: "找不到所選分類。" }, 400, origin);
+
+      const slugSource = String(body.slug || titleEn || "new-article").trim().toLowerCase();
+      let slug = slugSource.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 150) || "new-article";
+      const baseSlug = slug;
+      let suffix = 2;
+      while (await env.DB.prepare("SELECT id FROM resources WHERE slug = ?").bind(slug).first()) {
+        const tail = "-" + suffix++;
+        slug = baseSlug.slice(0, 180 - tail.length) + tail;
+      }
+
+      const result = await env.DB.prepare(`
+        INSERT INTO resources (
+          title_zh, title_en, slug, summary_zh, summary_en,
+          content_zh, content_en, resource_type, source_url,
+          category_id, difficulty, language, is_featured, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft')
+      `).bind(
+        titleZh, titleEn, slug,
+        String(body.summary_zh || "").slice(0, 1000),
+        String(body.summary_en || "").slice(0, 1000),
+        String(body.content_zh || ""),
+        String(body.content_en || ""),
+        String(body.resource_type || "article").trim().slice(0, 40) || "article",
+        sourceUrl, categoryId, difficulty, language, body.is_featured ? 1 : 0
+      ).run();
+      const id = result.meta?.last_row_id;
+      if (!id) return json({ ok: false, error: "Could not create article" }, 500, origin);
+      return json({ ok: true, id, slug, status: "draft" }, 201, origin);
+    }
+
     if (path === "/api/admin/resources" && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
