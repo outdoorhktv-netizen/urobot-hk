@@ -525,6 +525,32 @@ async function handleRequest(request, env) {
       return json({ ok: true, message: "Resource moved to drafts", id, status: "draft" }, 200, origin);
     }
 
+    const archiveMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)\\/archive$/);
+    if (archiveMatch && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const id = Number(archiveMatch[1]);
+      const result = await env.DB.prepare(
+        "UPDATE resources SET status = 'archived', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status != 'archived'"
+      ).bind(id).run();
+      if (!result.meta?.changes) return json({ ok: false, error: "Resource not found or already in recycle bin" }, 404, origin);
+      return json({ ok: true, message: "Resource moved to recycle bin", id, status: "archived" }, 200, origin);
+    }
+
+    const restoreMatch = path.match(/^\\/api\\/admin\\/resources\\/(\\d+)\\/restore$/);
+    if (restoreMatch && request.method === "POST") {
+      if (!trustedMutation(request, origin)) return json({ ok: false, error: "Forbidden" }, 403, origin);
+      const user = await currentUser(request, env);
+      if (!user || user.role !== "admin") return json({ ok: false, error: "Unauthorized" }, 401, origin);
+      const id = Number(restoreMatch[1]);
+      const result = await env.DB.prepare(
+        "UPDATE resources SET status = 'draft', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'archived'"
+      ).bind(id).run();
+      if (!result.meta?.changes) return json({ ok: false, error: "Archived resource not found" }, 404, origin);
+      return json({ ok: true, message: "Resource restored as draft", id, status: "draft" }, 200, origin);
+    }
+
     const detailMatch = path.match(/^\/api\/admin\/resources\/(\d+)$/);
     if (detailMatch && request.method === "GET") {
       const user = await currentUser(request, env);
